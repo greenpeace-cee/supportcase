@@ -2,37 +2,33 @@
 
 namespace Civi\Supportcase\Hook;
 
-use API_Exception;
 use Civi\Token\Event\TokenValueEvent;
 use Civi\Token\TokenRow;
 use CRM_Core_Session;
+
 class EvaluateTokens {
 
   /**
    * @param TokenValueEvent $e
    * @return void
    */
-  public static function run(\Civi\Token\Event\TokenValueEvent $e) {
+  public static function run(TokenValueEvent $e) {
+    $contact = [];
     $currentContactId = CRM_Core_Session::getLoggedInContactID();
-    $addresseeDisplay = '';
-    $displayName = '';
-
-    try {
+    if ($currentContactId) {
       $contact = \Civi\Api4\Contact::get(FALSE)
         ->addSelect('display_name', 'addressee_display')
         ->addWhere('id', '=', $currentContactId)
         ->execute()
-        ->first();
-
-      $displayName = $contact['display_name'];
-      $addresseeDisplay = $contact['addressee_display'];
-    } catch (API_Exception $e) {}
+        ->first() ?? [];
+    }
 
     foreach ($e->getRows() as $row) {
       /** @var TokenRow $row */
       $row->format('text/html');
-      $row->tokens('supportcase_user', 'addressee', $addresseeDisplay);
-      $row->tokens('supportcase_user', 'display_name', $displayName);
+      // TokenRow::tokens() treats NULL values differently, so always pass strings.
+      $row->tokens('supportcase_user', 'addressee', $contact['addressee_display'] ?? '');
+      $row->tokens('supportcase_user', 'display_name', $contact['display_name'] ?? '');
     }
   }
 
