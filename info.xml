@@ -19,6 +19,7 @@
   <develStage>stable</develStage>
   <requires>
     <ext>mailutils</ext>
+    <ext>ckeditor4</ext>
   </requires>
   <compatibility>
     <ver>5.69</ver>
